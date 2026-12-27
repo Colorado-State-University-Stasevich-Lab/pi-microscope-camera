@@ -20,6 +20,7 @@ It also works on a phone:
 If you already have a Raspberry Pi with a working HQ Camera, run this on the Pi, as your normal user:
 
 ```
+sudo apt install -y git
 git clone https://github.com/Colorado-State-University-Stasevich-Lab/pi-microscope-camera
 bash pi-microscope-camera/install_microscope_camera_v7.sh
 ```
