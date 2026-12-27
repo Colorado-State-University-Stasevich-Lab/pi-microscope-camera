@@ -6,9 +6,13 @@ A small microscope camera you control from a web page. Any phone or computer on 
 
 *The camera page. The picture in it is a real photo of a sponge, taken with this microscope.*
 
-![A sponge through the microscope](docs/sponge.jpg)
+![A sponge through the microscope, with a thin brown thread](docs/sponge.jpg)
 
-*The same photo of the sponge. The camera saves photos at 4056 x 3040 pixels; this copy is smaller.*
+*A sponge with a thin brown thread on it, to the right of the center.*
+
+![Red ruler markings through the microscope](docs/ruler.jpg)
+
+*Red ruler markings at exactly the same magnification as the sponge above. The camera saves photos at 4056 x 3040 pixels; these copies are smaller.*
 
 It also works on a phone:
 
