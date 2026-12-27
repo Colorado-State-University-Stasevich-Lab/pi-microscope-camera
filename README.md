@@ -1,10 +1,10 @@
 # Pi microscope camera
 
-A small microscope camera you control from a web page. Any phone or computer on the same Wi-Fi can view, focus and take full-resolution photos. It runs on a battery and starts by itself when you turn it on.
+A small microscope camera you control from a web page. Any phone or computer on the same Wi-Fi can view, focus and take full-resolution photos. It runs on a battery or a power cable, and starts by itself when you turn it on.
 
-![The camera page, shown with simulated cells](docs/camera_page.png)
+![The camera page, showing a test pattern](docs/camera_page.png)
 
-*The camera page, shown with simulated cells.*
+*The camera page, showing a test pattern.*
 
 It also works on a phone:
 
@@ -50,10 +50,10 @@ Charge through the battery board's USB-C port, and leave the Pi's own power port
 - Raspberry Pi Zero 2 W (no header pins needed) and a small heat sink
 - microSD card, 16 GB or larger
 - Raspberry Pi HQ Camera, C/CS mount version
-- Pi Zero camera cable (22-pin to 15-pin)
+- Pi Zero camera cable (22-pin to 15-pin), 150 mm long
 - [Waveshare 0.12–1.8× microscope lens](https://www.waveshare.com/100x-microscope-lens-for-pi.htm), C mount
-- [PiSugar 3](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) battery board for the Pi Zero (1200 mAh), with its screws
-- Printed [tray](case/microscope_camera_tray.stl) and [cover](case/microscope_camera_cover.stl), and eight M2.5 x 8 mm screws
+- [PiSugar 3](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) battery board for the Pi Zero (1200 mAh), with its screws. You can also [build it without the battery](#without-the-battery).
+- Printed [tray and cover](#tray-and-cover), and six M2.5 x 8 mm screws (ten without the battery)
 - USB-C charger and cable
 - A stand that moves the lens up and down, and a light
 
@@ -63,7 +63,7 @@ Charge through the battery board's USB-C port, and leave the Pi's own power port
 2. **Fit the lens.** Keep the C-CS adapter ring on the camera, because this is a C-mount lens. Take off the dust cap and screw the lens in until it stops. Keep the camera facing down while it is open.
 3. **Connect the camera.** With no power connected, pull out the black latch on each socket, slide the cable in straight under it with the metal contacts facing the circuit board, and push the latch back. The narrow end goes to the Pi. Do not touch the sensor. [This video](https://www.youtube.com/watch?v=zFAX4pH1BPA) shows how to connect the camera to a Pi Zero.
 4. **Add the heat sink and battery.** Stick the heat sink on the black chip with the raspberry logo. Peel the film off the PiSugar's screw holes. Place the PiSugar under the Pi, with its spring pins against the underside of the Pi's 40 holes, and put in the four corner screws, finger-tight and even. The [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) has mounting videos, but its 3D-printed cases have no opening for the camera cable. Use the tray and cover below instead.
-5. **Put it in the tray and cover.** Lay the battery in the tray, with the camera cable coming through the slot at the end. Hold the tray's four posts against the back of the camera, with the camera's cable socket at the slot end, and put in four screws from the lens side. Lower the cover over the Pi and put in the other four screws from under the tray. See [Tray and cover](#tray-and-cover).
+5. **Put it in the tray and cover.** Unplug the cable from the camera. Lay the battery in the tray, with the cable going down through the notch at the end and flat under the tray. Turn the camera so its cable socket is at the other end, by the SD card, and plug the cable in. Put four screws through the camera board into the tray's posts. Lower the cover so its guard slides into the notch, and put in two screws from under the tray. See [Tray and cover](#tray-and-cover).
 6. **Start it and log in.** Tap the battery button, then press and hold until the lights count from 1 to 4. The first start takes a few minutes. On a computer on the same Wi-Fi, open PowerShell or Terminal and log in with your own user name:
 
    ```
@@ -91,23 +91,47 @@ Charge through the battery board's USB-C port, and leave the Pi's own power port
 
 ## Tray and cover
 
-![Computer drawing of the tray and cover, taken apart and assembled with a charging cable](docs/case.png)
+There is one print file for each version. Each holds both parts, lying the way they should print. No supports are needed.
 
-The tray screws to the back of the camera, and the Pi and battery sit on it under the cover. The files are in the [`case`](case) folder:
+| | With battery | Without battery |
+|---|---|---|
+| Print file | [`case_with_battery.stl`](case/case_with_battery.stl) | [`case_without_battery.stl`](case/case_without_battery.stl) |
+| Power | PiSugar 3, charged by USB-C | 5 V supply in the Pi's power port |
+| M2.5 x 8 mm screws | 6 | 10 |
+| Height above the camera board | 43.5 mm | 31.2 mm |
 
-- [`microscope_camera_tray.stl`](case/microscope_camera_tray.stl)
-- [`microscope_camera_cover.stl`](case/microscope_camera_cover.stl)
-- [`pi_camera_case.scad`](case/pi_camera_case.scad), the editable drawing for OpenSCAD
+The tray is the same for both, so you can change later by printing only the other cover. Settings to start with: PETG, 0.2 mm layers, 4 walls. The screws cut their own threads, so stop when they are snug. A heat sink up to 10 mm tall fits. The editable drawing for OpenSCAD is [`pi_camera_case.scad`](case/pi_camera_case.scad).
 
-Print both parts as they lie in the files, with no supports. Settings to start with: PETG, 0.2 mm layers, 4 walls. The eight M2.5 x 8 mm screws cut their own threads, so stop when they are snug.
+The camera cable turns down inside the cover and runs flat between the tray and the camera. The end wall is closed and reaches down past the tray, so the cable cannot catch on anything.
 
-![Ports, buttons and lights through the openings in the cover](docs/case_ports.png)
+### With the battery
 
-With the cover on you can charge the battery, press both battery buttons, see the four lights, and use the Pi's mini HDMI and data USB ports. The openings slope inward so a fingertip reaches the buttons. The Pi's own power port is covered on purpose, because the battery powers it. A heat sink up to 10 mm tall fits.
+![Tray and cover with the battery, taken apart and assembled with a charging cable](docs/case_with_battery.png)
+
+![Ports, buttons and lights through the openings in the cover](docs/ports_with_battery.png)
+
+You can charge the battery, press both battery buttons, see the four lights, and use the Pi's mini HDMI and data USB ports. The Pi's own power port is covered on purpose, because the battery powers it.
+
+### Without the battery
+
+![Tray and cover without the battery, taken apart and assembled with a power cable](docs/case_without_battery.png)
+
+![Ports through the openings in the cover](docs/ports_without_battery.png)
+
+This version is lower and lighter, and suits a microscope that always has a power cable. Build it like the other one, with these changes:
+
+- **Parts:** instead of the PiSugar and its charger, use a 5 V, 2.5 A supply with a micro USB plug.
+- **Step 4:** add only the heat sink.
+- **Step 5:** screw the Pi to the four posts inside the cover, with the heat sink toward the roof. Then put the cover on the tray.
+- **Step 6:** plug the supply into the port marked PWR to start the Pi.
+- **Step 7:** skip it. The camera page then shows the battery as "Not found", and everything else works the same.
+- **Turning it off:** click **Shut down** on the page, wait until the green light stops blinking, then unplug it. Plug it in again to start it.
+
+### Drawing
 
 ![Drawing with dimensions](docs/case_drawing.png)
 
-The pictures are computer drawings, not photos. This version has been checked against PiSugar's 3D models but has not been test printed yet.
+The pictures are computer drawings, not photos. Both versions have been checked against PiSugar's 3D models of the boards but have not been test printed yet.
 
 ## If something does not work
 
