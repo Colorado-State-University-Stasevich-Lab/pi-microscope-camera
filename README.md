@@ -38,7 +38,7 @@ It ends with `READY` and the address to open, usually `http://raspberrypi.local:
 | Battery button | What it does |
 |---|---|
 | Tap, then hold | Turns it on |
-| Double tap | Shuts down safely (set up in step 6 below) |
+| Double tap | Shuts down safely (set up in step 7 below) |
 | Hold | Cuts the power. Use it only after the green light has stopped. |
 
 Charge through the battery board's USB-C port, and leave the Pi's own power port empty. You can use the microscope while it charges.
@@ -53,6 +53,7 @@ Charge through the battery board's USB-C port, and leave the Pi's own power port
 - Pi Zero camera cable (22-pin to 15-pin)
 - [Waveshare 0.12–1.8× microscope lens](https://www.waveshare.com/100x-microscope-lens-for-pi.htm), C mount
 - [PiSugar 3](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) battery board for the Pi Zero (1200 mAh), with its screws
+- Printed [tray](case/microscope_camera_tray.stl) and [cover](case/microscope_camera_cover.stl), and eight M2.5 x 8 mm screws
 - USB-C charger and cable
 - A stand that moves the lens up and down, and a light
 
@@ -61,8 +62,9 @@ Charge through the battery board's USB-C port, and leave the Pi's own power port
 1. **Prepare the SD card.** In Raspberry Pi Imager, choose the Pi Zero 2 W and the 32-bit Raspberry Pi OS Bookworm (Debian 12). In its settings, enter the computer name `raspberrypi`, a user name, a password and your Wi-Fi, which must be 2.4 GHz. Turn on SSH. Put the card in the Pi.
 2. **Fit the lens.** Keep the C-CS adapter ring on the camera, because this is a C-mount lens. Take off the dust cap and screw the lens in until it stops. Keep the camera facing down while it is open.
 3. **Connect the camera.** With no power connected, pull out the black latch on each socket, slide the cable in straight under it with the metal contacts facing the circuit board, and push the latch back. The narrow end goes to the Pi. Do not touch the sensor. [This video](https://www.youtube.com/watch?v=zFAX4pH1BPA) shows how to connect the camera to a Pi Zero.
-4. **Add the heat sink and battery.** Stick the heat sink on the black chip with the raspberry logo. Peel the film off the PiSugar's screw holes. Place the PiSugar under the Pi, with its spring pins against the underside of the Pi's 40 holes, and put in the four corner screws, finger-tight and even. The [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) has mounting videos, and there are [3D-printed cases](https://github.com/PiSugar/PiSugar/tree/master/model3). Those cases have no opening for the camera cable, so you would need to cut a slot at the camera end.
-5. **Start it and log in.** Tap the battery button, then press and hold until the lights count from 1 to 4. The first start takes a few minutes. On a computer on the same Wi-Fi, open PowerShell or Terminal and log in with your own user name:
+4. **Add the heat sink and battery.** Stick the heat sink on the black chip with the raspberry logo. Peel the film off the PiSugar's screw holes. Place the PiSugar under the Pi, with its spring pins against the underside of the Pi's 40 holes, and put in the four corner screws, finger-tight and even. The [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) has mounting videos, but its 3D-printed cases have no opening for the camera cable. Use the tray and cover below instead.
+5. **Put it in the tray and cover.** Lay the battery in the tray, with the camera cable coming through the slot at the end. Hold the tray's four posts against the back of the camera, with the camera's cable socket at the slot end, and put in four screws from the lens side. Lower the cover over the Pi and put in the other four screws from under the tray. See [Tray and cover](#tray-and-cover).
+6. **Start it and log in.** Tap the battery button, then press and hold until the lights count from 1 to 4. The first start takes a few minutes. On a computer on the same Wi-Fi, open PowerShell or Terminal and log in with your own user name:
 
    ```
    ssh YOUR_USER@raspberrypi.local
@@ -74,7 +76,7 @@ Charge through the battery board's USB-C port, and leave the Pi's own power port
    rpicam-hello --list-cameras
    ```
 
-6. **Install the battery software.** Run these on the Pi, and pick PiSugar 3 when it asks. The first line turns on I2C, which the battery needs.
+7. **Install the battery software.** Run these on the Pi, and pick PiSugar 3 when it asks. The first line turns on I2C, which the battery needs.
 
    ```
    sudo raspi-config nonint do_i2c 0
@@ -84,8 +86,24 @@ Charge through the battery board's USB-C port, and leave the Pi's own power port
 
    Then open `http://raspberrypi.local:8421`. Set double tap to the shell command `sudo shutdown now`, and safe shutdown at 10%.
 
-7. **Install the camera page.** Run the two lines under [Quick install](#quick-install) on the Pi.
-8. **Test it.** Start live view, focus and take one photo. Then shut down and start again. The camera page should come back by itself.
+8. **Install the camera page.** Run the two lines under [Quick install](#quick-install) on the Pi.
+9. **Test it.** Start live view, focus and take one photo. Then shut down and start again. The camera page should come back by itself.
+
+## Tray and cover
+
+![Tray and cover](docs/case.png)
+
+The tray screws to the back of the camera, and the Pi and battery sit on it under the cover. The files are in the [`case`](case) folder:
+
+- [`microscope_camera_tray.stl`](case/microscope_camera_tray.stl)
+- [`microscope_camera_cover.stl`](case/microscope_camera_cover.stl)
+- [`pi_camera_case.scad`](case/pi_camera_case.scad), the editable drawing for OpenSCAD
+
+Print both parts as they lie in the files, with no supports. Settings to start with: PETG, 0.2 mm layers, 4 walls. The eight M2.5 x 8 mm screws cut their own threads, so stop when they are snug.
+
+The openings give access to the PiSugar's USB-C port, buttons and lights, and to the Pi's mini HDMI and data USB ports. The Pi's own power port is covered on purpose, because the battery powers it. A heat sink up to 10 mm tall fits.
+
+This version has been checked against PiSugar's 3D models but has not been test printed yet.
 
 ## If something does not work
 
@@ -111,5 +129,5 @@ The program is `source/camera_server.py` and the page is `source/page.html`. Aft
 ## Links
 
 - [Video: connecting the camera to a Pi Zero](https://www.youtube.com/watch?v=zFAX4pH1BPA)
-- [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series), [3D-printed cases](https://github.com/PiSugar/PiSugar/tree/master/model3) (no camera cable slot) and [battery software](https://github.com/PiSugar/pisugar-power-manager-rs)
+- [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) and [battery software](https://github.com/PiSugar/pisugar-power-manager-rs)
 - [Picamera2](https://github.com/raspberrypi/picamera2), the camera library this program uses
