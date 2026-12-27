@@ -78,4 +78,4 @@ else
   exit 1
 fi
 BOTTOM
-} > ../install_microscope_camera_v7.sh
+} > ../install_microscope_camera.sh

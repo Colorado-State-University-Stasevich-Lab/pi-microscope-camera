@@ -19,7 +19,7 @@ It also works on a phone:
 ![The page on a phone](docs/camera_page_phone.png)
 
 - Live view with zoom, and a focus score that peaks when the image is sharpest
-- 12 megapixel photos (JPEG, with an optional raw DNG file)
+- 12 megapixel photos (JPEG, with an optional raw DNG file), sorted into folders
 - Exposure, gain, white balance, contrast, sharpening and noise reduction
 - Battery charge, safe shutdown and restart from the page
 
@@ -30,7 +30,7 @@ If you already have a Raspberry Pi with a working HQ Camera, run this on the Pi,
 ```
 sudo apt install -y git
 git clone https://github.com/Colorado-State-University-Stasevich-Lab/pi-microscope-camera
-bash pi-microscope-camera/install_microscope_camera_v7.sh
+bash pi-microscope-camera/install_microscope_camera.sh
 ```
 
 It ends with `READY` and the address to open, usually `http://raspberrypi.local:8000`. To update later, run `git -C pi-microscope-camera pull`, then run the installer again. Your photos and settings are kept.
@@ -41,7 +41,8 @@ It ends with `READY` and the address to open, usually `http://raspberrypi.local:
 2. **Open the page.** Join the same Wi-Fi as the Pi, open `http://raspberrypi.local:8000` and click **Start live view**. If the name does not open, use the Pi's number address from your router's device list, followed by `:8000`.
 3. **Focus.** Light the sample. Set the magnification with the ring on the lens, then focus by moving the lens closer to or farther from the sample. At the highest magnification the gap is about 55 mm. Click the image to place the focus box on your sample. Go past the sharpest point, then come back until **Focus** reads close to 100%. Click **Reset best** when you change the sample or the light.
 4. **Take photos.** Click **Take photo**. Photos appear under **Photos**; click one to open it, then save it. They are kept on the Pi in `microscope_photos`.
-5. **Shut it down.** Click **Shut down** on the page, or double tap the battery button. Wait until the Pi's green light stops blinking, about 30 seconds, then press and hold the battery button to cut the power.
+5. **Organize photos.** Under **Photos**, pick the folder that new photos go to, or make a new one. Click **Select photos** to move or delete several at once. Deleted photos go to **Recently deleted**, where you can move them back or delete them for good. They take up space until you do.
+6. **Shut it down.** Click **Shut down** on the page, or double tap the battery button. Wait until the Pi's green light stops blinking, about 30 seconds, then press and hold the battery button to cut the power.
 
 | Battery button | What it does |
 |---|---|

@@ -49,7 +49,10 @@ input[type=range]:disabled{opacity:.4}
 #fill{height:100%;width:0;background:var(--go)}
 canvas{width:100%;height:80px;display:block;background:#0e1811;border-radius:6px}
 #photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-#photos a{color:var(--dim);font-size:11px;text-decoration:none;overflow-wrap:anywhere}
+#photos a{display:block;color:var(--dim);font-size:11px;text-decoration:none;overflow-wrap:anywhere}
+.ph{position:relative;min-width:0}.ph input{position:absolute;left:5px;top:5px;width:20px;height:20px;margin:0;accent-color:var(--green)}.ph:has(:checked) img{outline:3px solid var(--go)}
+#folder,#moveto{flex:1;min-width:0;text-overflow:ellipsis}#s-photo button,#s-photo select{padding:6px 9px;font-size:14px;white-space:nowrap}.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}[hidden]{display:none!important}
+#dlgok.bad{background:#b23a24;border-color:#b23a24;color:#fff}
 #photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;display:block;background:#000}
 label.chk{display:flex;gap:8px;align-items:center;margin-top:9px;font-size:14px}
 input[type=text]{width:100%}
@@ -58,7 +61,7 @@ input[type=text]{width:100%}
 @media(max-width:900px) and (orientation:portrait){body{height:auto;display:block}main,main.wide{display:block;padding:0 8px 20px}header{padding:8px 10px}header b{font-size:15px;white-space:nowrap}#top{display:none}header button{margin-left:7px;padding:5px 9px;font-size:14px}
 #left{position:sticky;top:0;z-index:2;padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:8px}#stage{container-type:normal;display:block}#view{width:100%}.bar{padding-top:8px;gap:6px}.bar button{padding:6px 9px;font-size:14px}aside{overflow:visible;padding:0}#side{display:none}}
 </style></head><body><header><b>Microscope camera</b><div><span id="top"></span><button id="batt1" title="Open the battery page">Battery</button><button id="off">Shut down</button></div></header>
-<dialog id="ask"><p><b>Turn the Pi off?</b></p><p>The camera page stops for everyone. After a shutdown, someone has to turn the Pi on again at the microscope. A restart takes about a minute.</p><div class="row"><button id="no" autofocus>Cancel</button><span><button id="again">Restart</button> <button id="yes">Shut down</button></span></div></dialog><main>
+<dialog id="ask"><p><b>Turn the Pi off?</b></p><p>The camera page stops for everyone. After a shutdown, someone has to turn the Pi on again at the microscope. A restart takes about a minute.</p><div class="row"><button id="no" autofocus>Cancel</button><span><button id="again">Restart</button> <button id="yes">Shut down</button></span></div></dialog><dialog id="dlg"><form method="dialog"><p><b id="dlgt"></b></p><p id="dlgp"></p><input type="text" id="dlgi" maxlength="40" aria-labelledby="dlgt"><div class="row"><button type="button" id="dlgno">Cancel</button><button id="dlgok" class="main" value="ok"></button></div></form></dialog><main>
 <div id="left">
  <div id="stage"><div id="view"><img id="live" alt="Live camera view"><div id="box"></div><div id="chip"></div><div id="msg"><span id="msgt"></span><button class="main" id="golive">Start live view</button></div></div></div>
  <div class="bar">
@@ -80,7 +83,13 @@ input[type=text]{width:100%}
   <input type="text" id="label" maxlength="40" placeholder="Name (optional), for example plate1_A2" aria-label="Photo name">
   <label class="chk"><input type="checkbox" id="dng">Also save the raw file (DNG)</label>
   <label class="chk"><input type="checkbox" id="dl">Also download to this computer</label>
-  <div id="photos"></div>
+  <h3><label for="folder">Folder</label></h3>
+  <div class="row"><select id="folder"></select><button id="newf">New folder</button></div>
+  <div class="dim" id="where" style="margin-top:6px"></div>
+  <div class="acts"><button id="select">Select photos</button><button id="renf">Rename folder</button><button id="delf">Delete folder</button></div>
+  <div id="picked" hidden><div class="acts"><span class="dim" id="npick" role="status"></span><button id="all">Select all</button><button id="delp">Delete</button></div>
+  <div class="row"><select id="moveto" aria-label="Move the selected photos to"></select><button id="move">Move</button></div></div>
+  <div id="photos"></div><button id="more" style="margin-top:10px">Show more</button>
  </div></details>
  <details class="sec" id="s-exposure"><summary><h2>Exposure</h2><span class="dim" id="v-exposure"></span></summary><div class="in"><span id="aeb"></span>
   <div class="row"><label for="exp">Time</label><output id="expo"></output></div><input type="range" id="exp" min="0" max="1000">
@@ -173,11 +182,45 @@ $('view').onclick=e=>{if(!S||!S.ready||!S.on)return;const r=$('view').getBoundin
  const[vx,vy,vw,vh]=S.field;set({cx:vx+x*vw,cy:vy+y*vh})};
 $('live').onerror=()=>{wasUp=false};
 $('snap').onclick=async()=>{if(busy)return;busy=true;$('snap').disabled=true;note('Taking the photo. The live view pauses for a few seconds…');
- try{const p=await api('/api/photo',{label:$('label').value,dng:$('dng').checked});note('Saved '+p.name+' ('+p.width+' × '+p.height+')');
-  if($('dl').checked)for(const n of p.files){const a=document.createElement('a');a.href='/photos/'+encodeURIComponent(n)+'?download=1';a.download=n;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,600))}
-  photos()}catch(e){note(e.message,1)}
+ try{const p=await api('/api/photo',{label:$('label').value,dng:$('dng').checked,folder:dir===DEL?'':dir});note('Saved '+(p.folder?p.folder+'/':'')+p.name+' ('+p.width+' × '+p.height+')');
+  if($('dl').checked)for(const n of p.files){const a=document.createElement('a');a.href=url('photos',p.folder,n)+'?download=1';a.download=n;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,600))}
+  if(dir===DEL)dir='';photos()}catch(e){note(e.message,1)}
  busy=false;$('snap').disabled=false};
-async function photos(){try{const l=await api('/api/photos');$('photos').textContent='';for(const n of l.photos){const a=document.createElement('a');a.href='/photos/'+encodeURIComponent(n);a.target='_blank';
- const i=document.createElement('img');i.loading='lazy';i.alt='';i.src='/thumbs/'+encodeURIComponent(n);a.append(i,n);$('photos').append(a)}}catch(e){}}
+// Photos and folders. '' is the main folder, DEL is "Recently deleted".
+const DEL='.deleted',MAIN='Main folder',url=(kind,f,n)=>'/'+kind+'/'+(f?encodeURIComponent(f)+'/':'')+encodeURIComponent(n),many=n=>n+(n===1?' photo':' photos');
+let dir='',L=null,count=60,picking=false,picks=new Set(),asked=0;try{dir=localStorage.folder||''}catch(e){}
+function options(e,list,cur){e.textContent='';for(const[v,t]of list){const o=document.createElement('option');o.value=v;o.textContent=t;e.append(o)}e.value=cur}
+async function photos(){const me=++asked;try{const l=await api('/api/photos?count='+count+'&folder='+encodeURIComponent(dir));if(me!==asked)return;
+ L=l;dir=l.folder;try{localStorage.folder=dir===DEL?'':dir}catch(e){}
+ picks=new Set(l.photos.filter(n=>picks.has(n)));
+ options($('folder'),[['',MAIN+' ('+l.main+')'],...l.folders.map(f=>[f.name,f.name+' ('+f.count+')']),[DEL,'Recently deleted ('+l.deleted+')']],dir);
+ options($('moveto'),[['','Move to…'],...(dir?[['/',MAIN]]:[]),...l.folders.filter(f=>f.name!==dir).map(f=>[f.name,f.name])],'');
+ $('where').textContent=dir===DEL?'These still take up space. Move them to a folder to get them back, or delete them for good.':'New photos are saved in this folder.';
+ $('renf').hidden=$('delf').hidden=!dir||dir===DEL;$('more').hidden=l.total<=l.photos.length;$('select').hidden=!l.total;if(!l.total)picking=false;
+ $('photos').textContent='';for(const n of l.photos){const d=document.createElement('div'),a=document.createElement('a'),i=document.createElement('img'),c=document.createElement('input');
+  d.className='ph';a.href=url('photos',dir,n);a.target='_blank';i.loading='lazy';i.alt='';i.src=url('thumbs',dir,n);a.append(i,n);
+  c.type='checkbox';c.checked=picks.has(n);c.setAttribute('aria-label','Select '+n);c.onchange=()=>{c.checked?picks.add(n):picks.delete(n);pick()};
+  a.onclick=e=>{if(picking){e.preventDefault();c.click()}};d.append(a,c);$('photos').append(d)}
+ pick()}catch(e){note(e.message,1)}}
+function pick(){$('picked').hidden=!picking;$('select').textContent=picking?'Done':'Select photos';$('select').className=picking?'on':'';
+ for(const c of $('photos').querySelectorAll('input'))c.hidden=!picking;
+ $('npick').textContent=picks.size+' selected';$('all').textContent=L&&picks.size===L.photos.length?'Select none':'Select all';
+ $('delp').textContent=dir===DEL?'Delete for good':'Delete';$('delp').disabled=!picks.size;$('move').disabled=!picks.size||!$('moveto').value}
+function dialog(title,text,ok,value,bad){return new Promise(done=>{$('dlgt').textContent=title;$('dlgp').textContent=text;$('dlgp').hidden=!text;$('dlgok').textContent=ok;$('dlgok').className=bad?'bad':'main';
+ const i=$('dlgi');i.hidden=value===undefined;i.value=value||'';$('dlg').returnValue='';$('dlg').onclose=()=>done($('dlg').returnValue==='ok'?i.hidden||i.value:null);$('dlg').showModal();(i.hidden?$('dlgno'):i).focus()})}
+$('dlgno').onclick=()=>$('dlg').close();
+async function change(work){try{await work()}catch(e){note(e.message,1)}await photos()}
+async function each(path,extra){const all=[...picks];let n=0;for(let i=0;i<all.length;i+=100)n+=(await api(path,{folder:dir,photos:all.slice(i,i+100),...extra})).count;picks.clear();return n}
+$('folder').onchange=()=>{dir=$('folder').value;count=60;picks.clear();picking=false;photos()};
+$('more').onclick=()=>{count+=60;photos()};
+$('select').onclick=()=>{picking=!picking;picks.clear();for(const c of $('photos').querySelectorAll('input'))c.checked=false;pick()};
+$('all').onclick=()=>{picks=new Set(picks.size===L.photos.length?[]:L.photos);for(const c of $('photos').querySelectorAll('input'))c.checked=picks.size>0;pick()};
+$('moveto').onchange=pick;
+$('move').onclick=()=>change(async()=>{const v=$('moveto').value,to=v==='/'?'':v;note('Moved '+many(await each('/api/photos/move',{to}))+' to '+(to||MAIN))});
+$('delp').onclick=async()=>{const good=dir===DEL,n=picks.size;if(good&&!await dialog('Delete '+many(n)+' for good?','This cannot be undone.','Delete for good',undefined,1))return;
+ change(async()=>{const k=await each('/api/photos/delete');note(good?'Deleted '+many(k)+' for good':'Moved '+many(k)+' to Recently deleted')})};
+$('newf').onclick=async()=>{const name=await dialog('New folder','New photos will be saved in it.','Create','');if(name===null)return;change(async()=>{dir=(await api('/api/folders/new',{name})).folder;count=60;picks.clear();picking=false;note('Photos are now saved in '+dir)})};
+$('renf').onclick=async()=>{const name=await dialog('Rename folder','','Rename',dir);if(name===null||name===dir)return;change(async()=>{dir=(await api('/api/folders/rename',{folder:dir,name})).folder})};
+$('delf').onclick=async()=>{const old=dir;if(!await dialog('Delete the folder '+old+'?',L.total?'Its '+many(L.total)+' will move to Recently deleted.':'It is empty.','Delete folder',undefined,1))return;change(async()=>{await api('/api/folders/delete',{folder:old});dir='';picks.clear();picking=false;note('Deleted the folder '+old)})};
 poll();photos();
 </script></body></html>

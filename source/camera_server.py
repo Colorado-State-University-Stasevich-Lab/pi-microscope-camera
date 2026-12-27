@@ -17,7 +17,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import numpy as np
 from PIL import Image
@@ -26,6 +26,9 @@ HERE = Path(__file__).resolve().parent
 PORT = int(os.environ.get("CAMERA_PORT", "8000"))
 PHOTOS = Path(os.environ.get("CAMERA_PHOTOS", Path.home() / "microscope_photos"))
 THUMBS = PHOTOS / ".thumbs"
+DELETED = ".deleted"         # photos wait here until they are deleted for good
+FOLDER_NAME = r"[A-Za-z0-9_-][A-Za-z0-9 _-]{0,39}"
+PHOTO_NAME = r"[A-Za-z0-9_-]+\.jpg"
 SETTINGS_FILE = Path(os.environ.get("CAMERA_SETTINGS", Path.home() / ".microscope_camera.json"))
 
 LIVE_SIZE = (1024, 768)
@@ -273,16 +276,20 @@ class Camera:
                 "field": view_field(self.settings), "box": focus_box(self.settings)}
 
     # ---- photos ---------------------------------------------------------
-    def photo(self, label="", dng=False):
+    def photo(self, label="", dng=False, folder=""):
+        place = folder_path(folder)
         with self.saving:
-            return self._photo(label, dng)
+            place.mkdir(exist_ok=True)
+            thumbs_path(folder).mkdir(exist_ok=True)
+            return self._photo(label, dng, folder)
 
-    def _photo(self, label, dng):
+    def _photo(self, label, dng, folder):
         """Take one 12 megapixel photo of the whole field, with the exposure of the live view."""
         if not self.ready:
             raise RuntimeError("The camera is not running yet")
         if shutil.disk_usage(PHOTOS).free < 300e6:
-            raise RuntimeError("The SD card is almost full. Copy photos off the Pi and delete them first.")
+            raise RuntimeError("The SD card is almost full. Copy photos off the Pi, delete them, then empty Recently deleted.")
+        place = folder_path(folder)
         label = re.sub(r"[^A-Za-z0-9_-]+", "_", str(label)).strip("_")[:40]
         name = time.strftime("%Y-%m-%d_%H%M%S") + (f"_{label}" if label else "")
         if not self.lock.acquire(timeout=30):
@@ -319,7 +326,7 @@ class Camera:
                     meta = request.get_metadata()
                 try:
                     if dng:
-                        request.save_dng(str(PHOTOS / f"{name}.dng"))
+                        request.save_dng(str(place / f"{name}.dng"))
                         files.append(f"{name}.dng")
                     data = request.make_buffer("main")
                 finally:
@@ -340,13 +347,119 @@ class Camera:
         finally:
             self.busy = False
             self.lock.release()
-        size = save_jpeg(data, shape, PHOTOS / f"{name}.jpg", THUMBS / f"{name}.jpg", self.settings["rotate"])
+        size = save_jpeg(data, shape, place / f"{name}.jpg", thumbs_path(folder) / f"{name}.jpg", self.settings["rotate"])
         files.insert(0, f"{name}.jpg")
-        (PHOTOS / f"{name}.json").write_text(json.dumps({
+        (place / f"{name}.json").write_text(json.dumps({
             "exposure_us": meta.get("ExposureTime"), "analogue_gain": meta.get("AnalogueGain"),
             "digital_gain": meta.get("DigitalGain"), "colour_gains": meta.get("ColourGains"),
             "settings": self.settings}, indent=1))
-        return {"name": files[0], "files": files, "width": size[0], "height": size[1]}
+        return {"name": files[0], "files": files, "folder": folder, "width": size[0], "height": size[1]}
+
+
+# ---- folders ------------------------------------------------------------
+# A folder is a normal folder inside PHOTOS, one level deep. "" is PHOTOS itself.
+# Whatever changes files holds camera.saving, so it never meets a half-saved photo.
+def folder_path(name):
+    if name == "" or name == DELETED or (isinstance(name, str) and re.fullmatch(FOLDER_NAME, name)):
+        return PHOTOS / name
+    raise ValueError("That is not a folder name")
+
+
+def thumbs_path(name):
+    folder_path(name)
+    return THUMBS / name
+
+
+def photo_names(folder):
+    place = folder_path(folder)
+    if not place.is_dir():
+        return []
+    return sorted((p.name for p in place.iterdir() if re.fullmatch(PHOTO_NAME, p.name)), reverse=True)
+
+
+def list_photos(folder, count):
+    names = sorted((p.name for p in PHOTOS.iterdir() if p.is_dir() and re.fullmatch(FOLDER_NAME, p.name)),
+                   key=str.lower)
+    if folder not in ("", DELETED) and folder not in names:
+        folder = ""                           # removed or renamed from another computer
+    photos = photo_names(folder)
+    return {"folder": folder, "photos": photos[:count], "total": len(photos), "main": len(photo_names("")),
+            "deleted": len(photo_names(DELETED)),
+            "folders": [{"name": n, "count": len(photo_names(n))} for n in names]}
+
+
+def new_folder_name(given):
+    name = re.sub(r"[^A-Za-z0-9 _-]+", "_", str(given)).strip()[:40].strip()
+    if not name:
+        raise ValueError("Type a name for the folder")
+    if folder_path(name).exists():
+        raise ValueError(f"There is already a folder called {name}")
+    return name
+
+
+def photo_files(folder, name):
+    """Everything that belongs to one photo, the photo itself last."""
+    if not isinstance(name, str) or not re.fullmatch(PHOTO_NAME, name):
+        raise ValueError("That is not a photo name")
+    stem, place = name[:-4], folder_path(folder)
+    return [thumbs_path(folder) / name, place / f"{stem}.json", place / f"{stem}.dng", place / name]
+
+
+def move_photos(names, source, target):
+    """Move photos with their raw files, settings and small pictures. Never replaces a file."""
+    if source == target:
+        return 0
+    if target not in ("", DELETED) and not folder_path(target).is_dir():
+        raise ValueError("That folder is not there any more")
+    folder_path(target).mkdir(exist_ok=True)
+    thumbs_path(target).mkdir(exist_ok=True)
+    moved = 0
+    for name in names:
+        old = photo_files(source, name)
+        if not old[-1].is_file():
+            continue                          # already moved from another computer
+        new, n = name, 2
+        while any(p.exists() for p in photo_files(target, new)):
+            new, n = f"{name[:-4]}_{n}.jpg", n + 1
+        for a, b in zip(old, photo_files(target, new)):
+            if a.is_file():
+                a.rename(b)
+        moved += 1
+    return moved
+
+
+def delete_photos(names, folder):
+    """Photos go to Recently deleted first. Deleting them there is for good."""
+    if folder != DELETED:
+        return move_photos(names, folder, DELETED)
+    gone = 0
+    for name in names:
+        files = photo_files(folder, name)
+        gone += files[-1].is_file()
+        for p in files:
+            p.unlink(missing_ok=True)
+    return gone
+
+
+def change_folder(name, to):
+    """Rename a folder, or remove it when "to" is None. Its photos then go to Recently deleted."""
+    if name in ("", DELETED) or not folder_path(name).is_dir():
+        raise ValueError("That folder is not there any more")
+    if to is None:
+        move_photos(photo_names(name), name, DELETED)
+        shutil.rmtree(thumbs_path(name), ignore_errors=True)
+        try:
+            folder_path(name).rmdir()
+        except OSError as err:
+            raise RuntimeError("The photos were moved to Recently deleted, but the folder stays "
+                               "because it holds other files") from err
+        return ""
+    to = new_folder_name(to)
+    folder_path(name).rename(folder_path(to))
+    if thumbs_path(name).is_dir():
+        shutil.rmtree(thumbs_path(to), ignore_errors=True)
+        thumbs_path(name).rename(thumbs_path(to))
+    return to
 
 
 def pisugar(question):
@@ -465,7 +578,9 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/status":
                 self.reply({**self.camera.status(), "pi": self.health.now})
             elif url.path == "/api/photos":
-                self.reply({"photos": sorted((p.name for p in PHOTOS.glob("*.jpg")), reverse=True)[:60]})
+                query = parse_qs(url.query)
+                count = query.get("count", ["60"])[0]
+                self.reply(list_photos(query.get("folder", [""])[0], int(count) if count.isdecimal() else 60))
             elif url.path.startswith(("/photos/", "/thumbs/")):
                 self.file(url)
             else:
@@ -474,10 +589,12 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
     def file(self, url):
-        name = unquote(url.path.split("/", 2)[2])
-        folder = THUMBS if url.path.startswith("/thumbs/") else PHOTOS
-        path = folder / name
-        if not re.fullmatch(r"[A-Za-z0-9_-]+\.(jpg|dng|json)", name) or not path.is_file():
+        folder, _, name = unquote(url.path.split("/", 2)[2]).rpartition("/")
+        try:
+            path = (thumbs_path if url.path.startswith("/thumbs/") else folder_path)(folder) / name
+        except ValueError:
+            path = None
+        if not path or not re.fullmatch(r"[A-Za-z0-9_-]+\.(jpg|dng|json)", name) or not path.is_file():
             self.reply({"error": "Not found"}, code=404)
             return
         kinds = {".jpg": "image/jpeg", ".dng": "image/x-adobe-dng", ".json": "application/json"}
@@ -506,13 +623,20 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(frame)
             self.wfile.write(b"\r\n")
 
+    @staticmethod
+    def names(body):
+        names = body.get("photos")
+        if not isinstance(names, list):
+            raise ValueError("Send a list of photos")
+        return names
+
     def do_POST(self):
         try:
             # A web page from elsewhere cannot send this type without permission.
             if self.headers.get("Content-Type") != "application/json":
                 return self.reply({"error": "Send JSON"}, code=415)
             length = int(self.headers.get("Content-Length", 0))
-            if not 0 <= length <= 10000:
+            if not 0 <= length <= 50000:
                 return self.reply({"error": "Too long"}, code=413)
             body = json.loads(self.rfile.read(length) or b"{}")
             if not isinstance(body, dict):
@@ -532,7 +656,25 @@ class Handler(BaseHTTPRequestHandler):
                 self.camera.change(DEFAULTS)
                 self.reply({"ok": True})
             elif self.path == "/api/photo":
-                self.reply(self.camera.photo(body.get("label", ""), bool(body.get("dng"))))
+                self.reply(self.camera.photo(body.get("label", ""), bool(body.get("dng")),
+                                             body.get("folder", "")))
+            elif self.path == "/api/photos/move":
+                with self.camera.saving:
+                    self.reply({"count": move_photos(self.names(body), body.get("folder", ""), body.get("to", ""))})
+            elif self.path == "/api/photos/delete":
+                with self.camera.saving:
+                    self.reply({"count": delete_photos(self.names(body), body.get("folder", ""))})
+            elif self.path == "/api/folders/new":
+                with self.camera.saving:
+                    name = new_folder_name(body.get("name", ""))
+                    folder_path(name).mkdir()
+                    self.reply({"folder": name})
+            elif self.path == "/api/folders/rename":
+                with self.camera.saving:
+                    self.reply({"folder": change_folder(body.get("folder", ""), str(body.get("name", "")))})
+            elif self.path == "/api/folders/delete":
+                with self.camera.saving:
+                    self.reply({"folder": change_folder(body.get("folder", ""), None)})
             else:
                 self.reply({"error": "Not found"}, code=404)
         except (ConnectionError, TimeoutError):
