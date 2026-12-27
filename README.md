@@ -8,7 +8,7 @@ A small microscope camera you control from a web page. Any phone or computer on 
 
 ![A sponge through the microscope](docs/sponge.jpg)
 
-*The same photo of the sponge, at the highest magnification of the lens. The view is about 5.8 mm wide. The scale bar was measured with a ruler photographed at the same lens setting. The camera saves photos at 4056 x 3040 pixels; this copy is smaller.*
+*The same photo of the sponge. The view is about 5.8 mm wide. The scale bar was measured with a ruler photographed at the same lens setting. The camera saves photos at 4056 x 3040 pixels; this copy is smaller.*
 
 It also works on a phone:
 
