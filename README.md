@@ -8,11 +8,11 @@ A small microscope camera you control from a web page. Any phone or computer on 
 
 ![A sponge through the microscope, with a thin brown thread](docs/sponge.jpg)
 
-*A sponge with a thin brown thread on it, to the right of the center.*
+*A sponge with a thin brown thread on it, to the right of the center. The thread is about 11 to 20 µm wide where it is sharpest. The view is about 5.9 mm wide, with the front of the lens about 55 mm from the sample. The scale bar comes from the ruler photo below.*
 
 ![Red ruler markings through the microscope](docs/ruler.jpg)
 
-*Red ruler markings at exactly the same magnification as the sponge above. The camera saves photos at 4056 x 3040 pixels; these copies are smaller.*
+*Ruler markings at exactly the same magnification as the sponge above. The red lines are 1 mm apart. The camera saves photos at 4056 x 3040 pixels; these copies are smaller.*
 
 It also works on a phone:
 
