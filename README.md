@@ -1,0 +1,114 @@
+# Pi microscope camera
+
+A small microscope camera you control from a web page. Any phone or computer on the same Wi-Fi can view, focus and take full-resolution photos. It runs on a battery and starts by itself when you turn it on.
+
+![The camera page, shown with simulated cells](docs/camera_page.png)
+
+*The camera page, shown with simulated cells.*
+
+It also works on a phone:
+
+![The page on a phone](docs/camera_page_phone.png)
+
+- Live view with zoom, and a focus score that peaks when the image is sharpest
+- 12 megapixel photos (JPEG, with an optional raw DNG file)
+- Exposure, gain, white balance, contrast, sharpening and noise reduction
+- Battery charge, safe shutdown and restart from the page
+
+## Quick install
+
+If you already have a Raspberry Pi with a working HQ Camera, run this on the Pi, as your normal user:
+
+```
+git clone https://github.com/Colorado-State-University-Stasevich-Lab/pi-microscope-camera
+bash pi-microscope-camera/install_microscope_camera_v7.sh
+```
+
+It ends with `READY` and the address to open, usually `http://raspberrypi.local:8000`. To update later, run `git -C pi-microscope-camera pull`, then run the installer again. Your photos and settings are kept.
+
+## Using it
+
+1. **Turn it on.** Tap the battery button once, then press and hold it until the lights count from 1 to 4. Wait about a minute.
+2. **Open the page.** Join the same Wi-Fi as the Pi, open `http://raspberrypi.local:8000` and click **Start live view**. If the name does not open, use the Pi's number address from your router's device list, followed by `:8000`.
+3. **Focus.** Light the sample. Set the magnification with the ring on the lens, then focus by moving the lens closer to or farther from the sample. At the highest magnification the gap is about 55 mm. Click the image to place the focus box on your sample. Go past the sharpest point, then come back until **Focus** reads close to 100%. Click **Reset best** when you change the sample or the light.
+4. **Take photos.** Click **Take photo**. Photos appear under **Photos**; click one to open it, then save it. They are kept on the Pi in `microscope_photos`.
+5. **Shut it down.** Click **Shut down** on the page, or double tap the battery button. Wait until the Pi's green light stops blinking, about 30 seconds, then press and hold the battery button to cut the power.
+
+| Battery button | What it does |
+|---|---|
+| Tap, then hold | Turns it on |
+| Double tap | Shuts down safely (set up in step 6 below) |
+| Hold | Cuts the power. Use it only after the green light has stopped. |
+
+Charge through the battery board's USB-C port, and leave the Pi's own power port empty. You can use the microscope while it charges.
+
+## Building one
+
+### Parts
+
+- Raspberry Pi Zero 2 W (no header pins needed) and a small heat sink
+- microSD card, 16 GB or larger
+- Raspberry Pi HQ Camera, C/CS mount version
+- Pi Zero camera cable (22-pin to 15-pin)
+- [Waveshare 0.12–1.8× microscope lens](https://www.waveshare.com/100x-microscope-lens-for-pi.htm), C mount
+- [PiSugar 3](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) battery board for the Pi Zero (1200 mAh), with its screws
+- USB-C charger and cable
+- A stand that moves the lens up and down, and a light
+
+### Steps
+
+1. **Prepare the SD card.** In Raspberry Pi Imager, choose the Pi Zero 2 W and the 32-bit Raspberry Pi OS Bookworm (Debian 12). In its settings, enter the computer name `raspberrypi`, a user name, a password and your Wi-Fi, which must be 2.4 GHz. Turn on SSH. Put the card in the Pi.
+2. **Fit the lens.** Keep the C-CS adapter ring on the camera, because this is a C-mount lens. Take off the dust cap and screw the lens in until it stops. Keep the camera facing down while it is open.
+3. **Connect the camera.** With no power connected, pull out the black latch on each socket, slide the cable in straight under it with the metal contacts facing the circuit board, and push the latch back. The narrow end goes to the Pi. Do not touch the sensor. [This video](https://www.youtube.com/watch?v=zFAX4pH1BPA) shows how to connect the camera to a Pi Zero.
+4. **Add the heat sink and battery.** Stick the heat sink on the black chip with the raspberry logo. Peel the film off the PiSugar's screw holes. Place the PiSugar under the Pi, with its spring pins against the underside of the Pi's 40 holes, and put in the four corner screws, finger-tight and even. The [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) has mounting videos, and the [case files](https://github.com/PiSugar/PiSugar/tree/master/model3) are ready to 3D print.
+5. **Start it and log in.** Tap the battery button, then press and hold until the lights count from 1 to 4. The first start takes a few minutes. On a computer on the same Wi-Fi, open PowerShell or Terminal and log in with your own user name:
+
+   ```
+   ssh YOUR_USER@raspberrypi.local
+   ```
+
+   Check that the camera is found. This should list `imx477`:
+
+   ```
+   rpicam-hello --list-cameras
+   ```
+
+6. **Install the battery software.** Run these on the Pi, and pick PiSugar 3 when it asks. The first line turns on I2C, which the battery needs.
+
+   ```
+   sudo raspi-config nonint do_i2c 0
+   wget https://cdn.pisugar.com/release/pisugar-power-manager.sh
+   bash pisugar-power-manager.sh -c release
+   ```
+
+   Then open `http://raspberrypi.local:8421`. Set double tap to the shell command `sudo shutdown now`, and safe shutdown at 10%.
+
+7. **Install the camera page.** Run the two lines under [Quick install](#quick-install) on the Pi.
+8. **Test it.** Start live view, focus and take one photo. Then shut down and start again. The camera page should come back by itself.
+
+## If something does not work
+
+| Problem | Try this |
+|---|---|
+| "No camera found" | Shut down, cut the power, and reseat both ends of the camera cable. |
+| The page does not open | Check that both devices are on the same Wi-Fi. If the name fails, use the Pi's number address. |
+| No battery percentage | Check that the four screws are snug, repeat the I2C line in step 6, then restart the Pi. |
+| Keyboard does nothing | Plug it straight into the Pi's USB port. The USB hub we tried did not work. |
+| Anything else | Run `journalctl -u microscope-camera -n 50` on the Pi to see the program's last messages. |
+
+**Moving to another Wi-Fi network:** before you move it, log in, run `sudo nmtui`, choose "Edit a connection" and add the new network.
+
+## Good to know
+
+- The page has no password. Anyone on the same network can use it, including the shutdown button, so keep it on a network you trust.
+- The installer sets up a service called `microscope-camera`, and lets the page run two commands without a password: shut down and restart.
+
+## Changing the program
+
+The program is `source/camera_server.py` and the page is `source/page.html`. After an edit, run `bash source/build_installer.sh` to build the installer again.
+
+## Links
+
+- [Video: connecting the camera to a Pi Zero](https://www.youtube.com/watch?v=zFAX4pH1BPA)
+- [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series), [3D-printed cases](https://github.com/PiSugar/PiSugar/tree/master/model3) and [battery software](https://github.com/PiSugar/pisugar-power-manager-rs)
+- [Picamera2](https://github.com/raspberrypi/picamera2), the camera library this program uses
