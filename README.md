@@ -61,7 +61,7 @@ Charge through the battery board's USB-C port, and leave the Pi's own power port
 1. **Prepare the SD card.** In Raspberry Pi Imager, choose the Pi Zero 2 W and the 32-bit Raspberry Pi OS Bookworm (Debian 12). In its settings, enter the computer name `raspberrypi`, a user name, a password and your Wi-Fi, which must be 2.4 GHz. Turn on SSH. Put the card in the Pi.
 2. **Fit the lens.** Keep the C-CS adapter ring on the camera, because this is a C-mount lens. Take off the dust cap and screw the lens in until it stops. Keep the camera facing down while it is open.
 3. **Connect the camera.** With no power connected, pull out the black latch on each socket, slide the cable in straight under it with the metal contacts facing the circuit board, and push the latch back. The narrow end goes to the Pi. Do not touch the sensor. [This video](https://www.youtube.com/watch?v=zFAX4pH1BPA) shows how to connect the camera to a Pi Zero.
-4. **Add the heat sink and battery.** Stick the heat sink on the black chip with the raspberry logo. Peel the film off the PiSugar's screw holes. Place the PiSugar under the Pi, with its spring pins against the underside of the Pi's 40 holes, and put in the four corner screws, finger-tight and even. The [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) has mounting videos, and the [case files](https://github.com/PiSugar/PiSugar/tree/master/model3) are ready to 3D print.
+4. **Add the heat sink and battery.** Stick the heat sink on the black chip with the raspberry logo. Peel the film off the PiSugar's screw holes. Place the PiSugar under the Pi, with its spring pins against the underside of the Pi's 40 holes, and put in the four corner screws, finger-tight and even. The [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series) has mounting videos, and there are [3D-printed cases](https://github.com/PiSugar/PiSugar/tree/master/model3). Those cases have no opening for the camera cable, so you would need to cut a slot at the camera end.
 5. **Start it and log in.** Tap the battery button, then press and hold until the lights count from 1 to 4. The first start takes a few minutes. On a computer on the same Wi-Fi, open PowerShell or Terminal and log in with your own user name:
 
    ```
@@ -111,5 +111,5 @@ The program is `source/camera_server.py` and the page is `source/page.html`. Aft
 ## Links
 
 - [Video: connecting the camera to a Pi Zero](https://www.youtube.com/watch?v=zFAX4pH1BPA)
-- [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series), [3D-printed cases](https://github.com/PiSugar/PiSugar/tree/master/model3) and [battery software](https://github.com/PiSugar/pisugar-power-manager-rs)
+- [PiSugar 3 guide](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series), [3D-printed cases](https://github.com/PiSugar/PiSugar/tree/master/model3) (no camera cable slot) and [battery software](https://github.com/PiSugar/pisugar-power-manager-rs)
 - [Picamera2](https://github.com/raspberrypi/picamera2), the camera library this program uses
