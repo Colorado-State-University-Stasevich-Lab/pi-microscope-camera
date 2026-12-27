@@ -2,9 +2,13 @@
 
 A small microscope camera you control from a web page. Any phone or computer on the same Wi-Fi can view, focus and take full-resolution photos. It runs on a battery or a power cable, and starts by itself when you turn it on.
 
-![The camera page, showing a test pattern](docs/camera_page.png)
+![The camera page with a sponge in view](docs/camera_page.png)
 
-*The camera page, showing a test pattern.*
+*The camera page. The picture in it is a real photo of a sponge, taken with this microscope.*
+
+![A sponge through the microscope](docs/sponge.jpg)
+
+*The same photo of the sponge. The camera saves photos at 4056 x 3040 pixels; this copy is smaller.*
 
 It also works on a phone:
 
