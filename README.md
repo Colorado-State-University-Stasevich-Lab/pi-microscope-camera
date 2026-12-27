@@ -91,7 +91,7 @@ Charge through the battery board's USB-C port, and leave the Pi's own power port
 
 ## Tray and cover
 
-![Tray and cover](docs/case.png)
+![Computer drawing of the tray and cover, taken apart and assembled with a charging cable](docs/case.png)
 
 The tray screws to the back of the camera, and the Pi and battery sit on it under the cover. The files are in the [`case`](case) folder:
 
@@ -101,9 +101,13 @@ The tray screws to the back of the camera, and the Pi and battery sit on it unde
 
 Print both parts as they lie in the files, with no supports. Settings to start with: PETG, 0.2 mm layers, 4 walls. The eight M2.5 x 8 mm screws cut their own threads, so stop when they are snug.
 
-The openings give access to the PiSugar's USB-C port, buttons and lights, and to the Pi's mini HDMI and data USB ports. The Pi's own power port is covered on purpose, because the battery powers it. A heat sink up to 10 mm tall fits.
+![Ports, buttons and lights through the openings in the cover](docs/case_ports.png)
 
-This version has been checked against PiSugar's 3D models but has not been test printed yet.
+With the cover on you can charge the battery, press both battery buttons, see the four lights, and use the Pi's mini HDMI and data USB ports. The openings slope inward so a fingertip reaches the buttons. The Pi's own power port is covered on purpose, because the battery powers it. A heat sink up to 10 mm tall fits.
+
+![Drawing with dimensions](docs/case_drawing.png)
+
+The pictures are computer drawings, not photos. This version has been checked against PiSugar's 3D models but has not been test printed yet.
 
 ## If something does not work
 

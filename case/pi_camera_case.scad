@@ -44,9 +44,15 @@ module tray() difference() {
     translate([34, -8.75, -plate - 1]) cube([20, 17.5, plate + 2]);                                         // camera cable
 }
 
-// opening in the port wall; its lower corners are cut at 45 degrees so the edge prints as a short bridge
-module window(b0, b1, z0, z1, c) translate([0, -iy + 1, 0]) rotate([90, 0, 0]) linear_extrude(wall + 2)
-    polygon([[X(b0) + c, z0], [X(b1) - c, z0], [X(b1), z0 + c], [X(b1), z1], [X(b0), z1], [X(b0), z0 + c]]);
+// opening in the port wall; its lower corners are cut at 45 degrees so the edge prints as a short bridge,
+// and its outer edge slopes back so a fingertip reaches the buttons
+flare = 1.5;
+module outline(b0, b1, z0, z1, c) polygon([[X(b0) + c, z0], [X(b1) - c, z0], [X(b1), z0 + c], [X(b1), z1], [X(b0), z1], [X(b0), z0 + c]]);
+module window(b0, b1, z0, z1, c) {
+    translate([0, -iy + 1, 0]) rotate([90, 0, 0]) linear_extrude(wall + 2) outline(b0, b1, z0, z1, c);
+    hull() { translate([0, -oy + flare, 0]) rotate([90, 0, 0]) linear_extrude(e) outline(b0, b1, z0, z1, c);
+             translate([0, -oy, 0]) rotate([90, 0, 0]) linear_extrude(e) offset(delta = flare, chamfer = true) outline(b0, b1, z0, z1, c); }
+}
 
 module cover() difference() {
     union() {
@@ -65,8 +71,8 @@ module cover() difference() {
     }
     translate([0, 0, -e]) corners(bx, by) cylinder(d = pilot, h = 9);
     window(4.5, 23, bat_t - 1.5, pi_top + 6, 3);                          // custom button, four lights, mini HDMI
-    window(35.5, 62, bat_t - 3.2, sug_z + 2.3, 3);                        // power button, USB-C charging
-    window(35.5, 47.5, sug_z, pi_top + 6, 0);                             // micro USB for data; the Pi's power port stays covered
+    window(33, 62, bat_t - 3.2, sug_z + 2.3, 3.4);                        // power button, USB-C charging
+    window(33, 47.5, sug_z, pi_top + 6, 0);                             // micro USB for data; the Pi's power port stays covered
     translate([ix - 1, -8.75, -1]) cube([wall + 2, 17.5, pi_top + 6]);    // camera cable
     for (b = [22 : 5 : 42]) translate([X(b), -10, inner - e]) cube([2.5, 20, roof + 1]);         // vents over the chip
     for (b = [18 : 6 : 46]) if (abs(X(b) + 1.25 - 20) > 3 && abs(X(b) + 1.25 + 20) > 3) translate([X(b), iy - 0.5, pi_top + 1]) cube([2.5, wall + 1, 9]);
